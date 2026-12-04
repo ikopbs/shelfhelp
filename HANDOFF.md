@@ -93,14 +93,17 @@ Everything lives in `src/shelf-help.template.html`: CSS, HTML sheets, then one s
 
 ## 6. Build plan
 
+**Next up (Iko's priority, Dec 4, 2026):** M1, then M6 → M7 → M8. M2–M5 fit in around them; M3 is blocked on keys.
+
 ### M0 — Repo, local run and Pages ✅ (Dec 4, 2026)
 - Repo created, `npm run build` writes `docs/`, `npm run serve` plays locally, render check passes on phone and desktop with no console errors.
-- **Left for Iko:** turn on GitHub Pages (Settings → Pages → Deploy from a branch → `main` / `/docs`).
+- GitHub Pages is on and the game is live at https://ikopbs.github.io/shelfhelp/.
 
 ### M1 — Modularize (no behavior change)
 - Move to **Vite** with plain ES modules: `src/data`, `src/audio`, `src/scene` (renderer, lights, room, cubbies, cases), `src/game` (state, rules, levels), `src/ui` (HUD, sheets), `src/styles.css`. Keep the single-file template until parity is confirmed.
 - Load `three` from npm, **pinned**. Upgrade r128 → current as its own commit: `outputEncoding` → `outputColorSpace`, `texture.encoding` → `colorSpace`, and retune `LIGHTS` (light units change under physically correct lighting).
 - Have Vite build into `docs/` (or switch Pages to a GitHub Actions deploy) so hosting keeps working.
+- **Why first:** M6–M8 need Three.js add-ons (glTF and texture loaders, CSS3DRenderer) that are much easier to use from npm with modules than from the single-file template.
 - **Done when:** side-by-side screenshots match the current build on phone and desktop, with no console errors.
 
 ### M2 — Data pipeline in the repo
@@ -121,10 +124,37 @@ Everything lives in `src/shelf-help.template.html`: CSS, HTML sheets, then one s
 - **Done when:** 60 fps on a mid-range phone and drag feels right to Iko.
 
 ### M5 — Polish
-- Hand-painted textures for the plaster and paneling; one or two props on the counter to fill the lower half on desktop.
+- One or two props on the counter to fill the lower half on desktop (if M6 hasn't already solved it).
 - Optional real music: a CC0 lo-fi loop as an alternative to the generated music. Keep generated music as the default.
 - Accessibility: focus management in sheets, a screen-reader announcement for each sort result.
 - **Done when:** Iko signs off on a build to show the PBS Games team.
+
+### M6 — A real room with a window
+Iko wants the back room to read as a clear 3D room, with a window.
+- Build the full room: floor, side walls, ceiling, a doorway (needed for M7), and a window. Keep the gameplay camera and layout math exactly as they are; the new geometry sits around them.
+- **Textures first:** replace the code-generated plaster, paneling and wood with CC0 textures from Poly Haven (color, roughness, normal maps). Serve them from `docs/` (same-origin rule). This is the cheap, big quality jump. A room modeled in Blender and exported as glTF is the fallback if textures alone don't get there; ask Iko before going that route.
+- **The window motivates the lighting:** Day, Dusk and Night show a matching sky outside (painted backdrop plane behind the window opening). Rain on the glass when the rain slider is up. Fake light shafts through the window (additive planes) so the dust motes read as real.
+- Portrait phones: the window will be off-screen during play; its light must still read.
+- Keep one shadow-casting light (M4's performance budget).
+- **Done when:** screenshots at phone and desktop, in all three lighting modes, read as a room; 60 fps target unchanged.
+
+### M7 — Opening animation
+Iko's idea: on load, the player walks into the room and the camera settles on a big heap of returned DVDs on the floor, establishing what the game is about.
+- A 4–6 second camera move: doorway → into the room → hold on the floor heap → rise to the cubby wall as the first case lifts off the counter stack. It ends exactly on the gameplay camera pose, then hands over; gameplay code is unchanged.
+- The floor heap is new set dressing for the opening; the counter stack stays the gameplay stack ("the next few pulled from the heap").
+- Posters and fonts load during the opening, so it replaces loading time rather than adding to it.
+- Full version on the first visit (remember in `localStorage`, wrapped in try/catch); tap or any key skips it; shorter on later visits. Under `prefers-reduced-motion`, a fade instead of a camera move.
+- **Done when:** it plays smoothly on a real phone, can be skipped, and the handover to gameplay has no visible jump.
+
+### M8 — TV trailers (discovery)
+Iko's idea: drop a case into a TV (with a DVD player, not a VCR, so it matches the cases) and the show's trailer plays, turning the game into a discovery tool for PBS shows.
+- **Placement:** a small TV on the counter beside the stack, so it works on phones. A TV half off the edge of the frame only works on desktop.
+- **Interaction:** the TV is one more drop target. Drop → screen flickers on with static → trailer plays → static when it ends. The case returns to the stack after.
+- **Where:** Zen mode and the end-of-round list ("Watch trailer"). Not in Timed rounds.
+- **Playback:** the PBS partner player is an iframe, and an iframe can't be painted onto a WebGL texture. Use Three.js `CSS3DRenderer` to place the player iframe in front of the TV screen, lined up with it. Detect play/end through the player's `postMessage` events (the open-source `pbs-partner` library on npm does this). Works on GitHub Pages; it will not work inside a Claude artifact.
+- **Prototype first** with 3–5 trailers whose partner-player embed codes Iko copies from pbs.org, to test whether the interaction feels good. Then wire up Media Manager preview assets once production keys arrive (M3).
+- **Open before building against real video:** confirm with the PBS video team that the partner player may be embedded on a github.io site; some players restrict which sites can embed them.
+- **Done when:** the prototype trailers play from the TV on phone and desktop, and the game returns cleanly to sorting afterward.
 
 ### Later ideas (not MVP)
 Video Store mode (alphabetical shelving), By Decade, logo-only hard mode, seeded daily challenge, station-localized stack.
@@ -150,3 +180,4 @@ Video Store mode (alphabetical shelving), By Decade, logo-only hard mode, seeded
 2. Rights: the public repo and site now show official PBS poster art. Confirm that's fine if the game is shown beyond the design team.
 3. Name: "Shelf Help" is a working title. PBS Games may want its own.
 4. Genre set: keep Media Manager genres as they are, or curate friendlier bins for players?
+5. TV trailers (M8): may the PBS partner player be embedded on a github.io site?

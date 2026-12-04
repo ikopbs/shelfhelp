@@ -28,3 +28,4 @@ Relaxing 3D DVD-sorting game with PBS show posters. Prototype and possible PBS G
 - 2026-11-03: Prototype complete in single-file form (Three.js r128). 38 verified posters. Waiting on production Media Manager keys.
 - 2026-11-12: New front-on "Back Room" view (cubby wall, neon sign, counter stack) replaced the top-down tabletop. Old view kept in `src/archive/`.
 - 2026-12-04: Moved into github.com/ikopbs/shelfhelp; build now outputs a full HTML document to `docs/` for GitHub Pages.
+- 2026-12-04: GitHub Pages live at https://ikopbs.github.io/shelfhelp/. Planned next (see HANDOFF.md): M1 modularize, then M6 room and window, M7 opening animation, M8 TV trailers.
