@@ -1,0 +1,1319 @@
+<title>Shelf Help</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Oswald:wght@500&family=Yellowtail&family=Young+Serif&display=swap">
+<style>
+/* Layout: one full-screen 3D scene, front-on (cubby wall above, returns stack on the counter below) with a thin HTML HUD and modal sheets over it. Single deliberate look: a video-store back room at dusk. */
+:root {
+  color-scheme: dark;
+  --room: #16231f;        /* deep green back-room wall */
+  --ink: #f3ead8;         /* warm paper text */
+  --ink-dim: #b9b29f;
+  --lamp: #f0b450;        /* desk-lamp amber accent */
+  --lamp-ink: #2a1c05;
+  --sheet: rgba(22, 31, 28, 0.86);
+  --sheet-line: rgba(243, 234, 216, 0.14);
+  --good: #8fcf9a;
+  --miss: #f08a6b;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-label: "Oswald", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--room); color: var(--ink); font-family: var(--f-body);
+  overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none;
+}
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+.post { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#vignette { background: radial-gradient(ellipse 115% 95% at 50% 46%, rgba(6,9,8,0) 52%, rgba(6,9,8,.62) 100%); }
+#grain { opacity: .065; mix-blend-mode: overlay; background-size: 220px 220px; }
+
+/* HUD */
+.hud {
+  position: fixed; inset: 0 0 auto; z-index: 5; pointer-events: none;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 8px;
+}
+.hud-row { display: flex; align-items: center; gap: 10px; }
+.chip {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--sheet); border: 1px solid var(--sheet-line); color: var(--ink);
+  border-radius: 999px; padding: 6px 12px; font: 700 14px/1 var(--f-body);
+  font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.chip small { font-weight: 400; color: var(--ink-dim); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+button.chip { cursor: pointer; }
+button.chip:focus-visible, .btn:focus-visible, .bin-label:focus-visible, .level:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+.spacer { flex: 1; }
+#btn-sound .mute { display: none; } #btn-sound.off .mute { display: inline; } #btn-sound.off .wave { display: none; }
+@media (max-width: 420px) { .hud-row { gap: 6px; } .chip { padding: 6px 9px; font-size: 13px; } #mode-chip { display: none; } }
+.timer.low { color: var(--miss); }
+.timer.bump { animation: bump .4s ease; }
+@keyframes bump { 30% { transform: scale(1.15); } }
+.now {
+  align-self: center; max-width: min(560px, 100%); text-align: center;
+  background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 14px;
+  padding: 8px 14px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.now-title { font: 800 17px/1.2 var(--f-display); text-wrap: balance; }
+.now { min-height: 96px; display: flex; flex-direction: column; justify-content: center; }
+.now-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 420px) { .now { min-height: 88px; } }
+@media (max-height: 500px) { .now { min-height: 0; padding: 6px 12px; } .now-desc { display: none !important; } .now-title { -webkit-line-clamp: 1; font-size: 15px; } }
+.now-desc { font-size: 13.5px; line-height: 1.4; color: var(--ink-dim); margin-top: 2px; text-wrap: pretty; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.now-desc:empty { display: none; }
+
+/* Bin labels (HTML, positioned over the 3D crates) */
+#labels { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.bin-label {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  transform: translate(-100%, 0);
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(20, 14, 8, .62); color: var(--ink); border: 1px solid rgba(243,234,216,.16); border-radius: 999px;
+  padding: 4px 9px 4px 4px; font: 500 12px/1 var(--f-label); letter-spacing: .05em; text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .15s ease, box-shadow .15s ease;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.bin-label .nm { display: none; }
+.bin-label .key {
+  flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px;
+  background: var(--tab, #444); color: #fff; font: 700 11px/1 var(--f-body);
+}
+.bin-label .cnt { font: 700 12px/1 var(--f-body); color: var(--ink-dim); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.bin-label .cnt:empty::before { content: "0"; opacity: .55; }
+.bin-label.hot { transform: translate(-100%, 0) scale(1.08); box-shadow: 0 0 0 3px var(--lamp), 0 4px 0 rgba(0,0,0,.35); }
+.bin-label.hint { animation: hint 1.1s ease-in-out infinite; }
+@keyframes hint { 50% { box-shadow: 0 0 0 4px var(--good), 0 2px 0 rgba(0,0,0,.35); } }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; top: 46%; z-index: 6; transform: translate(-50%, -50%);
+  font: 800 26px/1 var(--f-display); color: var(--ink); text-shadow: 0 2px 12px rgba(0,0,0,.6);
+  pointer-events: none; opacity: 0;
+}
+.toast.go { animation: toast .9s ease forwards; }
+.toast.miss { color: var(--miss); }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -30%); } 20% { opacity: 1; transform: translate(-50%, -60%); } 100% { opacity: 0; transform: translate(-50%, -110%); } }
+
+/* Sheets (menu, pause, results) */
+.sheet-wrap {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; overflow-y: auto;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 20px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: radial-gradient(ellipse at 50% 30%, rgba(22,35,31,.35), rgba(10,16,14,.82));
+  touch-action: pan-y;
+}
+.sheet {
+  width: min(520px, 100%); background: var(--sheet); border: 1px solid var(--sheet-line); border-radius: 22px;
+  padding: 26px 22px 22px; display: flex; flex-direction: column; gap: 18px;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 30px 80px rgba(0,0,0,.45);
+}
+.brand { display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font: 500 12px/1 var(--f-label); letter-spacing: .14em; text-transform: uppercase; color: var(--lamp); }
+h1 { margin: 0; font: 800 clamp(40px, 11vw, 60px)/.92 var(--f-display); letter-spacing: -.02em; text-wrap: balance; }
+h2 { margin: 0; font: 800 28px/1.05 var(--f-display); text-wrap: balance; }
+.lede { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-dim); max-width: 44ch; text-wrap: pretty; }
+.modes { display: grid; gap: 12px; }
+.mode { border: 1px solid var(--sheet-line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.mode-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.mode-head h3 { margin: 0; font: 800 20px/1 var(--f-display); }
+.mode-head span { font-size: 13px; color: var(--ink-dim); }
+.levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.level, .btn {
+  cursor: pointer; border: 1px solid var(--sheet-line); background: rgba(243,234,216,.06); color: var(--ink);
+  border-radius: 12px; padding: 10px; font: inherit; text-align: left; display: flex; flex-direction: column; gap: 4px;
+  transition: background .15s ease, transform .1s ease;
+}
+.level:hover, .btn:hover { background: rgba(243,234,216,.12); }
+.level:active, .btn:active { transform: scale(.98); }
+.level b { font: 800 16px/1 var(--f-display); }
+.level:disabled, .btn:disabled { opacity: .6; cursor: progress; }
+.level small { font-size: 12px; line-height: 1.35; color: var(--ink-dim); }
+.level .best { font-size: 12px; color: var(--lamp); min-height: 1em; letter-spacing: .1em; }
+.btn.primary { background: var(--lamp); color: var(--lamp-ink); border-color: transparent; font-weight: 700; text-align: center; align-items: center; }
+.btn.primary:hover { background: #f5c36e; }
+.btn.center { text-align: center; align-items: center; font-weight: 700; }
+.howto { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; color: var(--ink-dim); }
+.howto b { color: var(--ink); }
+.fine { font-size: 12px; line-height: 1.45; color: var(--ink-dim); opacity: .8; border-top: 1px solid var(--sheet-line); padding-top: 12px; margin: 0; }
+.row-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ink-dim); }
+.settings { display: grid; gap: 16px; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 12px; }
+.set-row label, .set-row .lbl { font-size: 15px; color: var(--ink); }
+.set-row small { display: block; font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
+.set-row input[type=range] { width: 100%; accent-color: var(--lamp); height: 28px; }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: rgba(243,234,216,.06); border: 1px solid var(--sheet-line); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { text-align: center; padding: 8px 4px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ink-dim); }
+.seg input:checked + label { background: var(--lamp); color: var(--lamp-ink); }
+.seg input:focus-visible + label { outline: 3px solid var(--lamp); outline-offset: 2px; }
+@media (max-width: 420px) { .set-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+
+/* Results */
+.stars { display: flex; gap: 6px; font-size: 34px; line-height: 1; color: rgba(243,234,216,.2); }
+.stars .on { color: var(--lamp); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { border: 1px solid var(--sheet-line); border-radius: 12px; padding: 10px; }
+.stat b { display: block; font: 800 22px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.stat small { font-size: 12px; color: var(--ink-dim); }
+.shelf-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; max-height: 38vh; overflow-y: auto; border-top: 1px solid var(--sheet-line); padding-top: 10px; }
+.shelf-list li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 6px 2px; font-size: 14px; border-bottom: 1px solid rgba(243,234,216,.06); }
+.shelf-list .dot { width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
+.shelf-list .t { min-width: 0; }
+.shelf-list .t em { display: block; font-style: normal; font-size: 12px; color: var(--miss); }
+.shelf-list .g { font: 500 11px/1 var(--f-label); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); white-space: nowrap; }
+.section-label { font: 500 12px/1 var(--f-label); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); margin: 0; }
+
+@media (max-width: 420px) {
+  .sheet { padding: 22px 16px 16px; gap: 16px; }
+  .bin-label { font-size: 11.5px; padding: 5px 7px 5px 5px; }
+  .bin-label .key { width: 16px; height: 16px; }
+  .now-title { font-size: 15px; }
+  .now-desc { font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast.go, .timer.bump, .bin-label.hint { animation-duration: .01s; }
+}
+</style>
+
+<div id="stage" aria-hidden="true"></div>
+<div class="post" id="vignette" aria-hidden="true"></div>
+<div class="post" id="grain" aria-hidden="true"></div>
+<div id="labels"></div>
+
+<div class="hud" id="hud" hidden>
+  <div class="hud-row">
+    <button class="chip" id="btn-pause" type="button" aria-label="Pause">❚❚</button>
+    <span class="chip" id="mode-chip"><small>Zen</small></span>
+    <span class="spacer"></span>
+    <span class="chip timer" id="timer" hidden>2:00</span>
+    <span class="chip" id="score"><small>Sorted</small> 0</span>
+    <button class="chip" id="btn-lamp" type="button" aria-label="Lighting: Dusk. Tap to change"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+    <button class="chip" id="btn-settings" type="button" aria-label="Sound and lighting settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="chip" id="btn-sound" type="button" aria-label="Mute sound"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+  </div>
+  <div class="now" id="now" aria-live="polite">
+    <div class="now-title" id="now-title"></div>
+    <div class="now-desc" id="now-desc"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Menu -->
+<div class="sheet-wrap" id="menu">
+  <div class="sheet" role="dialog" aria-labelledby="menu-title">
+    <div class="brand">
+      <span class="eyebrow">PBS Games · Closed alpha</span>
+      <h1 id="menu-title">Shelf Help</h1>
+      <p class="lede">A pile of public-TV DVDs just came back from the drop box. Shelve each one on the right genre shelf, at your own pace or against the clock.</p>
+    </div>
+    <div class="modes">
+      <div class="mode">
+        <div class="mode-head"><h3>Zen</h3><span>No clock · 6 bins</span></div>
+        <button class="btn primary" id="play-zen" type="button">Start sorting</button>
+      </div>
+      <div class="mode">
+        <div class="mode-head"><h3>Timed</h3><span>2 minutes</span></div>
+        <div class="levels">
+          <button class="level" type="button" data-level="easy"><b>Easy</b><small>3 bins · 12 shows</small><span class="best" data-best="easy"></span></button>
+          <button class="level" type="button" data-level="medium"><b>Medium</b><small>5 bins · 20 shows</small><span class="best" data-best="medium"></span></button>
+          <button class="level" type="button" data-level="hard"><b>Hard</b><small>7 bins · 28 shows · no hints</small><span class="best" data-best="hard"></span></button>
+        </div>
+      </div>
+    </div>
+    <ul class="howto">
+      <li><b>Drag</b> the case up onto a shelf, or <b>tap a shelf</b>. Number keys work too.</li>
+      <li>A wrong shelf sends the case back. In Timed, it costs 5 seconds.</li>
+    </ul>
+    <button class="btn center" id="menu-settings" type="button">Music, sound and lighting</button>
+    <p class="fine">Closed-alpha prototype. Show posters are from pbs.org and genres from the Media Manager staging catalog. Not for public release.</p>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="sheet-wrap" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="set-title">
+    <div class="brand"><span class="eyebrow">Settings</span><h2 id="set-title">Set the mood</h2></div>
+    <div class="settings">
+      <div class="set-row"><label for="set-music">Music<small>Lo-fi keys, generated live</small></label><input id="set-music" type="range" min="0" max="100" step="1"></div>
+      <div class="set-row"><label for="set-rain">Rain on the window</label><input id="set-rain" type="range" min="0" max="100" step="1"></div>
+      <div class="set-row"><label for="set-sfx">Sound effects</label><input id="set-sfx" type="range" min="0" max="100" step="1"></div>
+      <div class="set-row"><span class="lbl" id="light-lbl">Lighting</span>
+        <div class="seg" role="radiogroup" aria-labelledby="light-lbl">
+          <input type="radio" name="light" id="light-day" value="day"><label for="light-day">Day</label>
+          <input type="radio" name="light" id="light-dusk" value="dusk"><label for="light-dusk">Dusk</label>
+          <input type="radio" name="light" id="light-night" value="night"><label for="light-night">Night lamp</label>
+        </div>
+      </div>
+    </div>
+    <button class="btn primary" id="set-done" type="button">Done</button>
+  </div>
+</div>
+
+<!-- Pause -->
+<div class="sheet-wrap" id="pause" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="pause-title">
+    <h2 id="pause-title">Paused</h2>
+    <div class="row-btns">
+      <button class="btn primary" id="btn-resume" type="button">Resume</button>
+      <button class="btn center" id="btn-quit" type="button">Quit to menu</button>
+    </div>
+    <button class="btn center" id="btn-finish" type="button" hidden>Finish and see my shelf</button>
+  </div>
+</div>
+
+<!-- Results -->
+<div class="sheet-wrap" id="results" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="res-title">
+    <div class="brand">
+      <span class="eyebrow" id="res-eyebrow">Timed · Easy</span>
+      <h2 id="res-title">Shelf sorted</h2>
+    </div>
+    <div class="stars" id="res-stars" aria-label="0 of 3 stars"><span>★</span><span>★</span><span>★</span></div>
+    <div class="stats">
+      <div class="stat"><b id="res-score">0</b><small>Score</small></div>
+      <div class="stat"><b id="res-acc">0%</b><small>First try</small></div>
+      <div class="stat"><b id="res-third">0</b><small id="res-third-label">Sorted</small></div>
+    </div>
+    <p class="section-label">What you shelved</p>
+    <ul class="shelf-list" id="res-list"></ul>
+    <div class="row-btns">
+      <button class="btn primary" id="btn-again" type="button">Play again</button>
+      <button class="btn center" id="btn-menu" type="button">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const SHOWS = __DATA__;
+let menuCases = [], menuBins = [];
+
+/* ---------- Genres & levels ---------- */
+const GENRES = {
+  history: { label: "History",               paper: "#efe2c4", tab: "#8a5a2b" },
+  science: { label: "Science & Nature",      paper: "#dcebd6", tab: "#3f7a4a" },
+  food:    { label: "Food",                  paper: "#f6dccf", tab: "#b5523a" },
+  arts:    { label: "Arts & Music",          paper: "#e6dcf0", tab: "#6a4f93" },
+  culture: { label: "Culture",               paper: "#f3e7b8", tab: "#9a7a12" },
+  news:    { label: "News & Public Affairs", paper: "#d6e3ef", tab: "#355f8a" },
+  drama:   { label: "Drama",                 paper: "#f2d6dc", tab: "#9c3550" },
+  indie:   { label: "Indie Films",           paper: "#e2e2dc", tab: "#555348" },
+  home:    { label: "Home & How-To",         paper: "#e4ecd9", tab: "#6d7a2e" },
+};
+const LEVELS = {
+  zen:    { name: "Zen",    bins: ["history", "arts", "news", "drama", "indie", "culture"], count: Infinity, time: 0, tier: 1, hints: true },
+  easy:   { name: "Easy",   bins: ["history", "arts", "news"], count: 12, time: 120, tier: 1, hints: true },
+  medium: { name: "Medium", bins: ["history", "arts", "news", "drama", "indie"], count: 20, time: 120, tier: 1, hints: true },
+  hard:   { name: "Hard",   bins: ["history", "arts", "news", "drama", "indie", "culture", "food"], count: 28, time: 120, tier: 1, hints: false },
+};
+const PENALTY = 5;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Helpers ---------- */
+const $ = (id) => document.getElementById(id);
+function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let s = seed || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem("shelfhelp:" + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("shelfhelp:" + k, JSON.stringify(v)); } catch (e) {} },
+};
+const ease = {
+  outCubic: (t) => 1 - Math.pow(1 - t, 3),
+  inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  outBack: (t) => { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+};
+
+/* ---------- Audio: effects + generative lo-fi music + rain (Web Audio, starts on first tap) ---------- */
+const SETTINGS = Object.assign({ music: 45, rain: 20, sfx: 70, light: "dusk" }, store.get("settings") || {});
+const Sound = {
+  ctx: null, on: store.get("sound") !== false, timer: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const c = this.ctx;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+    this.master = c.createGain(); this.master.gain.value = this.on ? 1 : 0; comp.connect(this.master); this.master.connect(c.destination);
+    this.sfx = c.createGain(); this.sfx.connect(comp);
+    this.music = c.createGain(); const warm = c.createBiquadFilter(); warm.type = "lowpass"; warm.frequency.value = 2600; this.music.connect(warm); warm.connect(comp);
+    // reverb from a generated impulse
+    const len = c.sampleRate * 3.2, ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    this.verb = c.createConvolver(); this.verb.buffer = ir; this.verbSend = c.createGain(); this.verbSend.gain.value = 0.45;
+    this.verbSend.connect(this.verb); this.verb.connect(warm);
+    this.rain = c.createGain(); this.rain.connect(comp);
+    this.applyVolumes(); this.startRain(); this.startMusic();
+  },
+  applyVolumes() {
+    if (!this.ctx) return; const t = this.ctx.currentTime, k = (v) => Math.pow(v / 100, 1.6);
+    this.master.gain.setTargetAtTime(this.on ? 1 : 0, t, 0.08);
+    this.sfx.gain.setTargetAtTime(k(SETTINGS.sfx) * 1.2, t, 0.05);
+    this.music.gain.setTargetAtTime(k(SETTINGS.music) * 0.9, t, 0.3);
+    this.rain.gain.setTargetAtTime(k(SETTINGS.rain) * 0.5, t, 0.3);
+  },
+  noise(seconds, color) {
+    const c = this.ctx, len = Math.floor(c.sampleRate * seconds), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = color === "brown" ? (last + 0.02 * w) / 1.02 : w; d[i] = color === "brown" ? last * 3.5 : w; }
+    return buf;
+  },
+  startRain() {
+    const c = this.ctx, src = c.createBufferSource(); src.buffer = this.noise(6, "white"); src.loop = true;
+    const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 0.4;
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5200;
+    const body = c.createBufferSource(); body.buffer = this.noise(6, "brown"); body.loop = true;
+    const bodyG = c.createGain(); bodyG.gain.value = 0.35;
+    src.connect(bp); bp.connect(lp); lp.connect(this.rain); body.connect(bodyG); bodyG.connect(this.rain);
+    src.start(); body.start();
+  },
+  // ---- music ----
+  CHORDS: [ // [bass, voicing...] MIDI notes; Cmaj9, Am9, Fmaj9, G6/9
+    [36, 52, 55, 59, 62], [33, 52, 55, 59, 60], [29, 52, 57, 60, 64], [31, 50, 55, 57, 64],
+  ],
+  SCALE: [60, 62, 64, 67, 69, 72, 74, 76, 79],
+  midi(n) { return 440 * Math.pow(2, (n - 69) / 12); },
+  startMusic() {
+    const c = this.ctx, beat = 60 / 68; this.beatLen = beat; this.nextT = c.currentTime + 0.3; this.beat = 0;
+    this.timer = setInterval(() => this.schedule(), 150);
+  },
+  schedule() {
+    const c = this.ctx; if (!c || c.state !== "running") return;
+    while (this.nextT < c.currentTime + 0.6) { this.playBeat(this.beat, this.nextT); this.nextT += this.beatLen; this.beat++; }
+  },
+  playBeat(b, t) {
+    const bar = Math.floor(b / 4), step = b % 4, chord = this.CHORDS[Math.floor(bar / 2) % this.CHORDS.length];
+    const swing = step % 2 ? this.beatLen * 0.06 : 0;
+    if (bar % 2 === 0 && step === 0) { // chord change every two bars
+      this.pad(chord.slice(1), t, this.beatLen * 8);
+      this.bass(chord[0], t, this.beatLen * 3.5);
+    } else if (step === 2 && Math.random() < 0.45) this.bass(chord[0] + (Math.random() < 0.5 ? 7 : 12), t, this.beatLen * 1.6);
+    // keys: sparse, mostly chord tones
+    if (step === 0 && bar % 2 === 0) chord.slice(1).forEach((n, i) => this.keys(n + 12, t + i * 0.035, 0.035));
+    else if (Math.random() < 0.5) {
+      const tones = chord.slice(1).map((n) => n + 12).concat(this.SCALE);
+      const n = tones[Math.floor(Math.random() * tones.length)];
+      this.keys(n, t + swing, 0.05);
+      if (Math.random() < 0.25) this.keys(n + (Math.random() < 0.5 ? -3 : 4), t + swing + this.beatLen / 2, 0.035);
+    }
+    // vinyl crackle
+    for (let i = 0; i < 3; i++) if (Math.random() < 0.7) this.crackle(t + Math.random() * this.beatLen);
+  },
+  voice(type, freq, t, a, hold, r, peak, dest, detune) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = freq; if (detune) o.detune.value = detune;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + r);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + a + hold + r + 0.05); return g;
+  },
+  pad(notes, t, dur) {
+    const c = this.ctx, f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(1100, t + dur * 0.5); f.frequency.linearRampToValueAtTime(600, t + dur);
+    f.connect(this.music); const send = c.createGain(); send.gain.value = 0.6; f.connect(send); send.connect(this.verbSend);
+    notes.forEach((n) => { [-7, 7].forEach((dt) => this.voice("sawtooth", this.midi(n), t, 1.8, dur - 2.4, 2.6, 0.012, f, dt)); });
+  },
+  bass(n, t, dur) { this.voice("sine", this.midi(n), t, 0.02, dur * 0.3, dur * 0.7, 0.16, this.music); },
+  keys(n, t, peak) {
+    const c = this.ctx, out = c.createGain(); out.gain.value = 1; out.connect(this.music); out.connect(this.verbSend);
+    const f = this.midi(n);
+    this.voice("sine", f, t, 0.006, 0.02, 2.2, peak, out);
+    this.voice("sine", f * 2, t, 0.004, 0.01, 0.7, peak * 0.35, out);
+    this.voice("triangle", f, t, 0.003, 0.01, 0.25, peak * 0.4, out);
+  },
+  crackle(t) {
+    const c = this.ctx; if (!this._crk) this._crk = this.noise(0.02, "white");
+    const s = c.createBufferSource(); s.buffer = this._crk; const g = c.createGain(); g.gain.value = 0.02 + Math.random() * 0.05;
+    const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2500; s.connect(hp); hp.connect(g); g.connect(this.music); s.start(t);
+  },
+  // ---- effects ----
+  env(node, t, a, d, peak) { const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); node.connect(g); g.connect(this.sfx); return g; },
+  thunk() {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.16);
+    this.env(o, t, 0.004, 0.2, 0.5); o.start(t); o.stop(t + 0.3);
+    const n = c.createBufferSource(); n.buffer = this.noise(0.08, "white"); const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900; n.connect(f);
+    this.env(f, t, 0.002, 0.08, 0.25); n.start(t);
+  },
+  chime(step) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime + 0.05;
+    const scale = [0, 2, 4, 7, 9, 12, 14, 16], base = 523.25;
+    const f = base * Math.pow(2, scale[Math.min(step, scale.length - 1)] / 12);
+    [f, f * 2].forEach((fr, i) => { const o = c.createOscillator(); o.type = i ? "sine" : "triangle"; o.frequency.value = fr; const g = this.env(o, t, 0.01, 0.6, i ? 0.05 : 0.12); g.connect(this.verbSend); o.start(t); o.stop(t + 0.8); });
+  },
+  miss() {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(240, t); o.frequency.linearRampToValueAtTime(170, t + 0.22);
+    this.env(o, t, 0.01, 0.25, 0.12); o.start(t); o.stop(t + 0.35);
+  },
+  pick() {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.06);
+    this.env(o, t, 0.003, 0.06, 0.05); o.start(t); o.stop(t + 0.12);
+  },
+};
+
+/* ---------- Procedural textures ---------- */
+const PALETTES = [
+  ["#1f3b4d", "#e8c547", "#f4efe1"], ["#5b2a3c", "#f2a65a", "#f7ead9"], ["#264d3b", "#d9e4c8", "#e07a5f"],
+  ["#2c2a4a", "#7f7fd5", "#f1e9da"], ["#8c3b2e", "#f1d6b8", "#2b2a28"], ["#0f5257", "#f7b267", "#fdf0d5"],
+  ["#3d405b", "#f2cc8f", "#e07a5f"], ["#1b1b1e", "#d8c99b", "#a4243b"], ["#355c7d", "#f8b195", "#f4f1de"],
+  ["#4a5d23", "#f0e5c9", "#c8553d"], ["#6d2e46", "#d5b9b2", "#ece2d0"], ["#22333b", "#c6ac8f", "#eae0d5"],
+];
+const COVER_FONTS = ['800 FPX "Bricolage Grotesque", sans-serif', 'FPX "Young Serif", Georgia, serif', '500 FPX "Oswald", "Arial Narrow", sans-serif'];
+
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(" "), lines = []; let line = "";
+  for (const w of words) { const test = line ? line + " " + w : w; if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }
+  if (line) lines.push(line); return lines;
+}
+function fitTitle(ctx, text, fontTpl, maxW, maxH, start, upper) {
+  const t = upper ? text.toUpperCase() : text;
+  for (let size = start; size >= 22; size -= 4) {
+    ctx.font = fontTpl.replace("FPX", size + "px"); const lines = wrapLines(ctx, t, maxW);
+    const lh = size * 1.02;
+    if (lines.length * lh <= maxH && lines.every((l) => ctx.measureText(l).width <= maxW)) return { lines, size, lh };
+  }
+  ctx.font = fontTpl.replace("FPX", "22px"); return { lines: wrapLines(ctx, t, maxW).slice(0, 5), size: 22, lh: 23 };
+}
+
+const POSTER_IMG = new Map();
+function loadPosters(onProgress) {
+  let done = 0; const list = SHOWS.filter((s) => s[4]);
+  return Promise.all(list.map((s) => new Promise((res) => {
+    const img = new Image();
+    img.onload = () => { POSTER_IMG.set(s[0], img); onProgress(++done, list.length); res(); };
+    img.onerror = () => { onProgress(++done, list.length); res(); };
+    img.src = s[4];
+  })));
+}
+function posterCover(img) {
+  const W = 512, H = 720, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
+  const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+  ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "rgba(255,255,255,.18)"); g.addColorStop(0.3, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.14)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // average color for the spine
+  const t = document.createElement("canvas"); t.width = t.height = 1; const tc = t.getContext("2d"); tc.drawImage(img, 0, 0, 1, 1);
+  const [r, gg, b] = tc.getImageData(0, 0, 1, 1).data, dark = (v) => Math.round(v * 0.55);
+  return { canvas: cv, palette: [`rgb(${dark(r)},${dark(gg)},${dark(b)})`, `rgb(${r},${gg},${b})`, "#f3ead8"] };
+}
+function makeCover(title) {
+  if (POSTER_IMG.has(title)) return posterCover(POSTER_IMG.get(title));
+  const W = 512, H = 720, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d"), h = hash(title), r = rng(h);
+  const [a, b, c] = PALETTES[h % PALETTES.length], style = (h >>> 4) % 5, fontIx = (h >>> 8) % 3;
+  ctx.fillStyle = a; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  if (style === 0) { // bands
+    const n = 3 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? b : c; ctx.globalAlpha = 0.85; const y = 120 + i * 46; ctx.fillRect(0, y, W, 18 + r() * 20); }
+  } else if (style === 1) { // sun
+    ctx.fillStyle = b; ctx.beginPath(); ctx.arc(W * (0.3 + r() * 0.4), 250, 140 + r() * 60, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c; ctx.globalAlpha = 0.9; ctx.fillRect(0, 330, W, 20);
+  } else if (style === 2) { // dot grid
+    ctx.fillStyle = b; for (let y = 70; y < 400; y += 44) for (let x = 40; x < W; x += 44) { if (r() > 0.35) { ctx.beginPath(); ctx.arc(x, y, 6 + r() * 10, 0, Math.PI * 2); ctx.fill(); } }
+  } else if (style === 3) { // diagonal split
+    ctx.fillStyle = b; ctx.beginPath(); ctx.moveTo(0, 420); ctx.lineTo(W, 120 + r() * 120); ctx.lineTo(W, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.globalAlpha = 0.7; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-50 + i * 70, 0); ctx.lineTo(-250 + i * 70, 420); ctx.stroke(); }
+  } else { // monogram
+    ctx.fillStyle = b; ctx.globalAlpha = 0.9; ctx.font = '800 420px "Bricolage Grotesque", sans-serif'; ctx.textBaseline = "alphabetic";
+    const ch = (title.replace(/^(the|a|an)\s+/i, "").match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase(); ctx.fillText(ch, 30, 420);
+  }
+  ctx.restore();
+  // title block
+  const pad = 36, top = 430, boxH = H - top - 92;
+  ctx.fillStyle = c; ctx.globalAlpha = 0.12; ctx.fillRect(0, top - 18, W, H - top + 18); ctx.globalAlpha = 1;
+  const upper = fontIx === 2;
+  const fit = fitTitle(ctx, title, COVER_FONTS[fontIx], W - pad * 2, boxH, upper ? 84 : 76, upper);
+  ctx.fillStyle = style === 4 || style === 1 ? c : c; ctx.textBaseline = "top";
+  let y = top + Math.max(0, (boxH - fit.lines.length * fit.lh) / 2);
+  for (const l of fit.lines) { ctx.fillText(l, pad, y); y += fit.lh; }
+  // footer
+  ctx.globalAlpha = 0.7; ctx.fillStyle = c; ctx.fillRect(pad, H - 70, W - pad * 2, 2);
+  ctx.font = '500 20px "Oswald", sans-serif'; ctx.textBaseline = "alphabetic"; ctx.fillText("PUBLIC MEDIA · DVD", pad, H - 36);
+  ctx.textAlign = "right"; ctx.fillText(String(1 + (h % 4)) + " DISC" + (h % 4 ? "S" : ""), W - pad, H - 36); ctx.textAlign = "left";
+  ctx.globalAlpha = 1;
+  // case sheen
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(0.35, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.12)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  return { canvas: cv, palette: [a, b, c] };
+}
+function makeSpine(title, pal) {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 64; const ctx = cv.getContext("2d");
+  ctx.fillStyle = pal[0]; ctx.fillRect(0, 0, 512, 64); ctx.fillStyle = pal[1]; ctx.fillRect(0, 0, 10, 64);
+  ctx.fillStyle = pal[2]; ctx.font = '500 30px "Oswald", sans-serif'; ctx.textBaseline = "middle";
+  let t = title.toUpperCase(); while (ctx.measureText(t).width > 470 && t.length > 4) t = t.slice(0, -2);
+  ctx.fillText(t === title.toUpperCase() ? t : t + "…", 24, 34); return cv;
+}
+function woodCanvas(w, h, base, dark, seed, scale) {
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const ctx = cv.getContext("2d"), r = rng(seed);
+  ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+  const planks = Math.max(1, Math.round(h / (110 * scale)));
+  for (let p = 0; p < planks; p++) {
+    const y0 = (p * h) / planks, ph = h / planks;
+    ctx.fillStyle = `rgba(0,0,0,${0.04 + r() * 0.08})`; ctx.fillRect(0, y0, w, ph);
+    for (let i = 0; i < 26; i++) {
+      ctx.strokeStyle = dark; ctx.globalAlpha = 0.08 + r() * 0.16; ctx.lineWidth = 1 + r() * 2.2; ctx.beginPath();
+      const yy = y0 + r() * ph; ctx.moveTo(0, yy);
+      for (let x = 0; x <= w; x += 32) ctx.lineTo(x, yy + Math.sin(x / (60 + r() * 80) + i) * (2 + r() * 5));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 0.5; ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(0, y0, w, 2); ctx.globalAlpha = 1;
+  }
+  return cv;
+}
+
+/* ---------- Three.js scene ---------- */
+// View: front-on, like standing at the returns counter of a video-store back room.
+// A walnut cubby unit hangs on the wall (one cubby per genre, face-out display), a neon sign glows above it,
+// and the returns stack sits on the counter in the foreground. One shadow-casting key light; everything
+// else is painted gradients, bounce lights and sprites.
+const stage = $("stage");
+const smallScreen = Math.min(window.innerWidth, window.innerHeight) < 600;
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smallScreen ? 1.75 : 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#0f1513");
+const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 90);
+const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const mix = (a, b, t) => a + (b - a) * t;
+
+function tex(canvas, repeat) {
+  const t = new THREE.CanvasTexture(canvas); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); } return t;
+}
+
+/* Painted textures: soft tonal bands + fine grain, muted palette */
+function grain(ctx, w, h, seed, amt) {
+  const r = rng(seed + 7), n = Math.floor((w * h) / 80);
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = r() < 0.55 ? `rgba(0,0,0,${amt * r()})` : `rgba(255,240,220,${amt * 0.6 * r()})`;
+    ctx.fillRect(r() * w, r() * h, 1 + r() * 1.4, 1 + r() * 1.4);
+  }
+}
+function softWood(w, h, base, dark, seed, lines) {
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const ctx = cv.getContext("2d"), r = rng(seed);
+  ctx.fillStyle = base; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 7; i++) {
+    const y = r() * h, bh = h * (0.12 + r() * 0.35), g = ctx.createLinearGradient(0, y - bh / 2, 0, y + bh / 2);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.5, r() < 0.55 ? "rgba(0,0,0,.09)" : "rgba(255,226,190,.06)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, y - bh / 2, w, bh);
+  }
+  ctx.strokeStyle = dark;
+  for (let i = 0; i < (lines || 140); i++) {
+    ctx.globalAlpha = 0.03 + r() * 0.08; ctx.lineWidth = 0.6 + r() * 1.5; const y0 = r() * h, amp = 1 + r() * 3.5, f = 160 + r() * 420;
+    ctx.beginPath(); for (let x = 0; x <= w; x += 16) { const y = y0 + Math.sin(x / f + i) * amp; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  }
+  ctx.globalAlpha = 1; grain(ctx, w, h, seed, 0.06);
+  return cv;
+}
+function plasterTile() {
+  const S = 512, cv = document.createElement("canvas"); cv.width = cv.height = S; const ctx = cv.getContext("2d"), r = rng(31);
+  ctx.fillStyle = "#5d6b62"; ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 60; i++) {
+    const x = r() * S, y = r() * S, rad = 30 + r() * 110, a = 0.03 + r() * 0.05, dark = r() < 0.55;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+      g.addColorStop(0, dark ? `rgba(24,34,30,${a})` : `rgba(236,230,206,${a})`); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+    }
+  }
+  grain(ctx, S, S, 32, 0.09); return cv;
+}
+function beadboardTile() {
+  const S = 512, cv = document.createElement("canvas"); cv.width = cv.height = S; const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#2a3d36"; ctx.fillRect(0, 0, S, S);
+  for (let b = 0; b < 4; b++) {
+    const x0 = b * 128, g = ctx.createLinearGradient(x0, 0, x0 + 128, 0);
+    g.addColorStop(0, "rgba(0,0,0,.18)"); g.addColorStop(0.18, "rgba(255,255,255,.035)"); g.addColorStop(1, "rgba(0,0,0,.08)");
+    ctx.fillStyle = g; ctx.fillRect(x0, 0, 128, S);
+    ctx.fillStyle = "rgba(6,12,10,.6)"; ctx.fillRect(x0, 0, 4, S);
+    ctx.fillStyle = "rgba(220,235,225,.10)"; ctx.fillRect(x0 + 5, 0, 2, S);
+    ctx.fillStyle = "rgba(6,12,10,.25)"; ctx.fillRect(x0 + 64, 0, 2, S);
+  }
+  grain(ctx, S, S, 41, 0.07); return cv;
+}
+
+/* Environment for glossy reflections (tiny generated studio, no files) */
+let envTex = null;
+try {
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+  es.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: "#191512", side: THREE.BackSide })));
+  const panel = (w, h, x, y, z, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  panel(4.5, 2, -1.2, 4.6, 2.2, "#fff0d6"); panel(2.4, 1.4, 4.6, 0.6, 2.6, "#b9d2e2"); panel(3.2, 0.5, 0, 1.6, 4.8, "#ff9b6e");
+  envTex = pm.fromScene(es, 0.035).texture; pm.dispose();
+} catch (e) { envTex = null; }
+
+/* Lights: one shadow-casting key; the rest are fills and bounces */
+const hemi = new THREE.HemisphereLight("#f1e5cf", "#1d1c18", 0.4); scene.add(hemi);
+const key = new THREE.SpotLight("#ffc890", 1.3, 70, 0.6, 0.85, 1);
+key.castShadow = true; key.shadow.mapSize.set(smallScreen ? 1024 : 2048, smallScreen ? 1024 : 2048);
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5; key.shadow.camera.near = 2; key.shadow.camera.far = 40;
+scene.add(key); scene.add(key.target);
+const fill = new THREE.DirectionalLight("#a8c4d6", 0.2); fill.position.set(9, 3, 12); scene.add(fill);
+const front = new THREE.PointLight("#ffd9ac", 0.4, 16, 1.2); scene.add(front);
+const NEON = "#ff8f62";
+const neonLight = new THREE.PointLight(NEON, 0.5, 11, 1.4); scene.add(neonLight);
+
+const LIGHTS = {
+  day:   { hemi: 1.05, key: 0.55, fill: 0.6,  front: 0.3,  neon: 0.2,  neonLight: 0.04, exposure: 1.06, vignette: 0.35, motes: 0.08, label: 0.05, cone: 1.1 },
+  dusk:  { hemi: 0.26, key: 1.45, fill: 0.18, front: 0.42, neon: 0.85, neonLight: 0.55, exposure: 1.0,  vignette: 0.75, motes: 0.3,  label: 0.1, cone: 0.92 },
+  night: { hemi: 0.03, key: 2.1,  fill: 0.0,  front: 0.22, neon: 1.0,  neonLight: 1.1,  exposure: 0.9,  vignette: 1.0,  motes: 0.6,  label: 0.18, cone: 0.58 },
+};
+const lightNow = Object.assign({}, LIGHTS[SETTINGS.light] || LIGHTS.dusk);
+let flicker = 1, vignetteShown = -1, keyBaseAngle = 0.6;
+function applyLight() {
+  hemi.intensity = lightNow.hemi; key.intensity = lightNow.key; key.angle = keyBaseAngle * lightNow.cone; key.penumbra = lightNow.cone < 0.8 ? 0.7 : 0.85; fill.intensity = lightNow.fill; front.intensity = lightNow.front;
+  neonLight.intensity = lightNow.neonLight * flicker; renderer.toneMappingExposure = lightNow.exposure;
+  if (neonMat) { neonMat.opacity = Math.min(1, lightNow.neon * flicker); haloMat.opacity = lightNow.neon * 0.5 * flicker; }
+  if (motes) motes.material.opacity = lightNow.motes;
+  const v = Math.round(lightNow.vignette * 100) / 100; if (v !== vignetteShown) { vignetteShown = v; $("vignette").style.opacity = v; }
+}
+function stepLight(dt, now) {
+  const target = LIGHTS[SETTINGS.light] || LIGHTS.dusk, k = 1 - Math.exp(-dt * 2.5);
+  for (const key2 of Object.keys(target)) lightNow[key2] += (target[key2] - lightNow[key2]) * k;
+  // neon: a rare, soft stutter (off under reduced motion)
+  if (!reduceMotion) { if (Math.random() < dt * 0.06) flicker = 0.55; flicker += (1 - flicker) * Math.min(1, dt * 6) + (Math.random() - 0.5) * 0.01; } else flicker = 1;
+  applyLight();
+}
+
+/* Room set: plaster wall, beadboard wainscot, chair rail, counter, neon sign */
+const wallMat = new THREE.MeshStandardMaterial({ map: tex(plasterTile(), [26, 17]), roughness: 0.95 });
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(64, 44), wallMat); wall.receiveShadow = true; scene.add(wall);
+const beadMat = new THREE.MeshStandardMaterial({ map: tex(beadboardTile(), [40, 12]), roughness: 0.75 });
+const bead = new THREE.Mesh(new THREE.PlaneGeometry(64, 20), beadMat); bead.receiveShadow = true; scene.add(bead);
+const railMat = new THREE.MeshStandardMaterial({ color: "#1e2c27", roughness: 0.7 });
+const chairRail = new THREE.Mesh(new THREE.BoxGeometry(64, 0.1, 0.08), railMat); chairRail.receiveShadow = true; scene.add(chairRail);
+const counterTex = tex(softWood(1024, 512, "#6e4c31", "#2a160a", 5, 220), [9, 3]);
+const counterMat = new THREE.MeshStandardMaterial({ map: counterTex, roughness: 0.48, envMap: envTex, envMapIntensity: 0.35 });
+const counter = new THREE.Mesh(new THREE.BoxGeometry(64, 1, 13), counterMat); counter.receiveShadow = true; scene.add(counter);
+const counterEdge = new THREE.Mesh(new THREE.BoxGeometry(64, 0.05, 0.05), new THREE.MeshStandardMaterial({ color: "#c79a6a", roughness: 0.4 })); scene.add(counterEdge);
+
+let neonMat = null, haloMat = null;
+const neon = new THREE.Group(); scene.add(neon);
+const neonCanvas = document.createElement("canvas");
+function drawNeon() {
+  const W = 1024, Hh = 300, cv = neonCanvas; cv.width = W; cv.height = Hh; const ctx = cv.getContext("2d");
+  let size = 200; ctx.font = `${size}px "Yellowtail", "Brush Script MT", cursive`;
+  while (ctx.measureText("Shelf Help").width > W * 0.84 && size > 60) { size -= 8; ctx.font = `${size}px "Yellowtail", "Brush Script MT", cursive`; }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; const y = Hh / 2 + 6;
+  ctx.shadowColor = NEON; ctx.fillStyle = NEON;
+  ctx.shadowBlur = 46; ctx.fillText("Shelf Help", W / 2, y); ctx.shadowBlur = 16; ctx.fillText("Shelf Help", W / 2, y);
+  ctx.shadowBlur = 4; ctx.shadowColor = "#ffe6d2"; ctx.strokeStyle = "#fff1e4"; ctx.lineWidth = 3; ctx.strokeText("Shelf Help", W / 2, y);
+  if (neonMat) { neonMat.map.needsUpdate = true; }
+}
+(function () {
+  const W = 1024, Hh = 300; drawNeon();
+  neonMat = new THREE.MeshBasicMaterial({ map: tex(neonCanvas), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1, Hh / W), neonMat); sign.renderOrder = 3; neon.add(sign);
+  const hc = document.createElement("canvas"); hc.width = hc.height = 256; const hx = hc.getContext("2d");
+  const g = hx.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, "rgba(255,143,98,.55)"); g.addColorStop(0.4, "rgba(255,120,80,.16)"); g.addColorStop(1, "rgba(255,120,80,0)");
+  hx.fillStyle = g; hx.fillRect(0, 0, 256, 256);
+  haloMat = new THREE.MeshBasicMaterial({ map: tex(hc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), haloMat); halo.position.z = -0.01; halo.renderOrder = 2; neon.add(halo);
+})();
+
+/* Dust motes drifting through the key light */
+let motes = null;
+(function () {
+  const n = 220, pos = new Float32Array(n * 3), seed = new Float32Array(n);
+  for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 12; pos[i * 3 + 1] = (Math.random() - 0.5) * 10; pos[i * 3 + 2] = -0.6 + Math.random() * 4; seed[i] = Math.random() * 100; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const cv = document.createElement("canvas"); cv.width = cv.height = 64; const ctx = cv.getContext("2d");
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,240,210,1)"); g.addColorStop(1, "rgba(255,240,210,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  motes = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.035, map: tex(cv), color: "#ffdcaa", transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+  motes.userData = { seed, y0: -5, y1: 5 }; scene.add(motes);
+})();
+function stepMotes(t, dt) {
+  if (!motes || reduceMotion) return; const p = motes.geometry.attributes.position, a = p.array, sd = motes.userData.seed, { y0, y1 } = motes.userData;
+  for (let i = 0; i < sd.length; i++) {
+    a[i * 3] += Math.sin(t * 0.0002 + sd[i]) * dt * 0.06; a[i * 3 + 1] += (0.03 + Math.sin(sd[i]) * 0.015) * dt; a[i * 3 + 2] += Math.cos(t * 0.00017 + sd[i]) * dt * 0.04;
+    if (a[i * 3 + 1] > y1) a[i * 3 + 1] = y0;
+  }
+  p.needsUpdate = true;
+}
+
+/* Materials for the cubby unit and the cases */
+const shelfMat = new THREE.MeshStandardMaterial({ map: tex(softWood(1024, 256, "#5e3d26", "#22120a", 11, 160)), roughness: 0.6, envMap: envTex, envMapIntensity: 0.25 });
+const doorMat = new THREE.MeshStandardMaterial({ map: tex(softWood(512, 512, "#6a4630", "#24130a", 13, 120)), roughness: 0.55, envMap: envTex, envMapIntensity: 0.3 });
+const brassMat = new THREE.MeshStandardMaterial({ color: "#c9a062", metalness: 0.85, roughness: 0.32, envMap: envTex, envMapIntensity: 1 });
+const backMat = (function () {
+  const cv = softWood(512, 512, "#3b2517", "#170b05", 12, 90), ctx = cv.getContext("2d");
+  const g = ctx.createRadialGradient(256, 210, 60, 256, 256, 400); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.6)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+  return new THREE.MeshStandardMaterial({ map: tex(cv), roughness: 0.85 });
+})();
+const plasticMat = new THREE.MeshPhysicalMaterial({ color: "#141417", roughness: 0.38, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.22, envMap: envTex, envMapIntensity: 0.6 });
+const caseGeo = new THREE.BoxGeometry(1.35, 0.14, 1.9);
+
+const coverCache = new Map();
+function makeCase(show) {
+  const title = show[0]; let entry = coverCache.get(title);
+  if (!entry) {
+    const cover = makeCover(title);
+    entry = { front: tex(cover.canvas), spine: tex(makeSpine(title, cover.palette)), back: new THREE.MeshStandardMaterial({ color: cover.palette[0], roughness: 0.5 }) };
+    entry.frontMat = new THREE.MeshPhysicalMaterial({ map: entry.front, roughness: 0.5, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.3, envMap: envTex, envMapIntensity: 0.55 });
+    entry.spineMat = new THREE.MeshStandardMaterial({ map: entry.spine, roughness: 0.35, envMap: envTex, envMapIntensity: 0.4 });
+    coverCache.set(title, entry);
+  }
+  // faces: +x, -x, +y (cover), -y, +z, -z; spine is -x
+  const m = new THREE.Mesh(caseGeo, [plasticMat, entry.spineMat, entry.frontMat, entry.back, plasticMat, plasticMat]);
+  m.castShadow = true; m.receiveShadow = true; m.userData.show = show; scene.add(m); return m;
+}
+function disposeCovers() {
+  for (const e of coverCache.values()) { e.front.dispose(); e.spine.dispose(); e.frontMat.dispose(); e.spineMat.dispose(); e.back.dispose(); }
+  coverCache.clear();
+}
+
+/* Engraved genre rail on the front lip of each cubby */
+function engravedLabel(text, w, h) {
+  const W = 1024, H = Math.max(160, Math.round((W * h) / w)), cv = softWood(W, H, "#684429", "#22120a", hash(text), 70);
+  const ctx = cv.getContext("2d"), bump = document.createElement("canvas"); bump.width = W; bump.height = H;
+  const bx = bump.getContext("2d"); bx.fillStyle = "#808080"; bx.fillRect(0, 0, W, H);
+  const label = text.toUpperCase(), maxW = W * 0.9, maxH = H * 0.74;
+  let size = Math.floor(H * 0.6), lines = [label];
+  for (; size > 34; size -= 4) {
+    ctx.font = `500 ${size}px "Oswald", "Arial Narrow", sans-serif`;
+    lines = ctx.measureText(label).width <= maxW ? [label] : wrapLines(ctx, label, maxW);
+    if (lines.length * size * 1.04 <= maxH && lines.every((l) => ctx.measureText(l).width <= maxW)) break;
+  }
+  const lh = size * 1.04, y0 = (H - lines.length * lh) / 2 + lh * 0.54;
+  ctx.textAlign = bx.textAlign = "center"; ctx.textBaseline = bx.textBaseline = "middle"; bx.font = ctx.font;
+  if ("letterSpacing" in ctx) { ctx.letterSpacing = bx.letterSpacing = Math.round(size * 0.06) + "px"; }
+  lines.forEach((l, i) => {
+    const y = y0 + i * lh;
+    ctx.fillStyle = "rgba(255, 224, 186, .30)"; ctx.fillText(l, W / 2, y + 3);
+    ctx.fillStyle = "rgba(16, 8, 3, .88)"; ctx.fillText(l, W / 2, y);
+    ctx.fillStyle = "rgba(0, 0, 0, .35)"; ctx.fillText(l, W / 2, y - 2);
+    bx.fillStyle = "#1a1a1a"; bx.fillText(l, W / 2, y);
+  });
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(255,228,190,.12)"); g.addColorStop(0.12, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.22)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const map = tex(cv), bumpTex = new THREE.CanvasTexture(bump); bumpTex.anisotropy = maxAniso;
+  return { map, bumpTex };
+}
+
+/* Cubbies */
+const CUBBY_D = 0.95, SHELF_LEAN = 0.1, PRESENT_LEAN = 0.3, PILE_MAX = 5, ZP = 3.4;
+function cubbyFrame(g, l) {
+  const { w, h, tB } = l, D = CUBBY_D, ih = h - 2 * tB;
+  const add = (geo, mat, x, y, z, cast) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast !== false; m.receiveShadow = true; m.userData.isCrate = true; g.add(m); return m; };
+  add(new THREE.PlaneGeometry(w - 2 * tB, ih), backMat, 0, h / 2, -D + 0.012, false);
+  add(new THREE.BoxGeometry(w, tB, D), shelfMat, 0, tB / 2, -D / 2);
+  add(new THREE.BoxGeometry(w, tB, D), shelfMat, 0, h - tB / 2, -D / 2);
+  add(new THREE.BoxGeometry(tB, ih, D), shelfMat, -w / 2 + tB / 2, h / 2, -D / 2);
+  add(new THREE.BoxGeometry(tB, ih, D), shelfMat, w / 2 - tB / 2, h / 2, -D / 2);
+  return add;
+}
+function makeCubby(l, genre) {
+  const g = new THREE.Group(), add = cubbyFrame(g, l), t2 = engravedLabel(GENRES[genre].label, l.iw, l.railH);
+  const labelMat = new THREE.MeshStandardMaterial({ map: t2.map, bumpMap: t2.bumpTex, bumpScale: 0.025, roughness: 0.6, emissive: new THREE.Color("#ffffff"), emissiveMap: t2.map, emissiveIntensity: 0 });
+  add(new THREE.BoxGeometry(l.iw, l.railH, 0.07), [shelfMat, shelfMat, shelfMat, shelfMat, labelMat, shelfMat], 0, l.tB + l.railH / 2, 0.012);
+  g.userData = { labelMat, textures: [t2.map, t2.bumpTex] };
+  scene.add(g); return g;
+}
+function makeDecorCubby(l) {
+  const g = new THREE.Group(), add = cubbyFrame(g, l);
+  add(new THREE.BoxGeometry(l.iw - 0.03, l.h - 2 * l.tB - 0.03, 0.05), doorMat, 0, l.h / 2, -0.035);
+  const knob = add(new THREE.SphereGeometry(Math.max(0.035, l.w * 0.03), 16, 12), brassMat, l.iw / 2 - 0.14, l.h / 2, 0.02); knob.castShadow = false;
+  g.userData = { textures: [] }; scene.add(g); return g;
+}
+function disposeCrate(c) { scene.remove(c); c.traverse((o) => o.geometry && o.geometry.dispose()); (c.userData.textures || []).forEach((t) => t.dispose()); if (c.userData.labelMat) c.userData.labelMat.dispose(); }
+let unitExtras = [];
+function buildUnitExtras() {
+  for (const e of unitExtras) disposeCrate(e); unitExtras = [];
+  const u = L.unit; if (!u) return;
+  for (const d of L.decor) { const g = makeDecorCubby(d); g.position.set(d.x, d.y0, 0); unitExtras.push(g); }
+  const cap = new THREE.Group(), uw = u.x1 - u.x0;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(uw + 0.28, 0.13, CUBBY_D + 0.14), shelfMat); top.position.set((u.x0 + u.x1) / 2, u.top + 0.065, -CUBBY_D / 2 + 0.05);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(uw + 0.06, 0.22, CUBBY_D + 0.02), shelfMat); plinth.position.set((u.x0 + u.x1) / 2, u.bottom - 0.11, -CUBBY_D / 2);
+  [top, plinth].forEach((m) => { m.castShadow = true; m.receiveShadow = true; cap.add(m); });
+  cap.userData = { textures: [] }; scene.add(cap); unitExtras.push(cap);
+}
+
+/* ---------- Tweens ---------- */
+let tweens = [];
+function tween(dur, update, done) { const tw = { t0: performance.now(), dur: reduceMotion ? Math.min(dur, 120) : dur, update, done }; tweens.push(tw); return tw; }
+function runTweens(now) {
+  const list = tweens; tweens = [];
+  for (const tw of list) { const p = Math.min(1, (now - tw.t0) / tw.dur); tw.update(p); if (p < 1) tweens.push(tw); else if (tw.done) tw.done(); }
+}
+
+/* ---------- Layout ---------- */
+// Camera looks straight down -z with no pitch, so screen <-> world mapping on any z plane is exact.
+const ray = new THREE.Raycaster(), tmpV = new THREE.Vector3(), ndc = new THREE.Vector2();
+const CAM = { y: 0, z: 16 };
+const L = { pile: new THREE.Vector3(), caseScale: 1, bins: [], decor: [], unit: null, yC: -3, t: 0.27 };
+let W = 1, H = 1;
+const ndcToY = (ny, z) => CAM.y + ny * (CAM.z - z) * L.t;
+const yToNdc = (y, z) => (y - CAM.y) / ((CAM.z - z) * L.t);
+function hitZ(nx, ny, z) { ndc.set(nx, ny); ray.setFromCamera(ndc, camera); const out = new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -z), out) ? out : null; }
+
+function hudBottomNdc() {
+  const now = $("now"), hud = $("hud"); if (hud.hidden) return 0.78;
+  const r = now.getBoundingClientRect(); return 1 - ((r.bottom + 8) / H) * 2;
+}
+function cubbyMetrics(w, h) {
+  const tB = Math.min(0.11, Math.max(0.06, w * 0.05)), railH = Math.min(0.42, Math.max(0.22, h * 0.21));
+  const iw = w - 2 * tB, lift = tB + railH * 0.5, avail = h - tB - lift - 0.05;
+  const s = Math.min(avail / (1.9 * Math.cos(SHELF_LEAN)), (iw * 0.84) / 1.35);
+  const kmax = Math.max(1, Math.min(5, Math.floor((CUBBY_D - 0.25) / (0.14 * s + 0.05))));
+  return { tB, railH, iw, lift, s, kmax };
+}
+function chooseGrid(n, regW, regH, portrait) {
+  let best = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    let cw = Math.min(regW / cols, portrait ? 1.9 : 2.5), ch = Math.min(regH / rows, portrait ? 2.2 : 2.7);
+    cw = Math.min(cw, ch * 1.55); ch = Math.min(ch, cw * 1.45);
+    const m = cubbyMetrics(cw, ch), score = m.s * (1 - 0.05 * (cols * rows - n));
+    if (!best || score > best.score) best = { cols, rows, cw, ch, score };
+  }
+  return best;
+}
+
+function layout() {
+  W = window.innerWidth; H = window.innerHeight; renderer.setSize(W, H, false);
+  const aspect = W / H, portrait = aspect < 0.95;
+  camera.aspect = aspect; camera.fov = portrait ? 36 : 30;
+  camera.position.set(0, CAM.y, CAM.z); camera.lookAt(0, CAM.y, 0); camera.updateProjectionMatrix();
+  L.t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const lvl = state.level ? LEVELS[state.level] : LEVELS.zen, n = lvl.bins.length;
+
+  // Foreground: the returns stack on the counter, with the top case held up facing you
+  const baseNdc = -0.94, spanNdc = portrait ? 0.3 : 0.4, dP = CAM.z - ZP;
+  L.caseScale = Math.min((spanNdc * dP * L.t) / (1.9 * Math.cos(PRESENT_LEAN)), (0.42 * dP * L.t * aspect) / 1.35);
+  L.yC = ndcToY(baseNdc, ZP);
+  L.pile.set(0, L.yC, ZP);
+  const s = L.caseScale, presentTop = yToNdc(L.yC + PILE_MAX * 0.14 * s + 1.9 * s * Math.cos(PRESENT_LEAN) + 0.06, ZP);
+
+  // Shelf region on the wall plane (z = 0), between the neon band and the held case
+  const hudNdc = hudBottomNdc(), signBand = portrait ? 0.11 : 0.15;
+  const regTop = hudNdc - signBand, regBot = presentTop + (portrait ? 0.05 : 0.07);
+  const halfW0 = CAM.z * L.t * aspect;
+  const regW = 2 * halfW0 * (portrait ? 0.94 : 0.76), regH = (regTop - regBot) * CAM.z * L.t - 0.36;
+  const gsel = chooseGrid(n, regW, Math.max(1, regH), portrait), { cols, rows, cw, ch } = gsel, m = cubbyMetrics(cw, ch);
+  const unitW = cols * cw, unitH = rows * ch, midY = (ndcToY(regTop, 0) + ndcToY(regBot, 0)) / 2 + 0.05;
+  const top = midY + unitH / 2, x0 = -unitW / 2;
+  L.unit = { x0, x1: x0 + unitW, top, bottom: top - unitH };
+  L.bins = []; L.decor = [];
+  for (let r = 0; r < rows; r++) {
+    const realInRow = Math.min(cols, n - r * cols), start = r === rows - 1 ? Math.floor((cols - realInRow) / 2) : 0;
+    for (let c = 0; c < cols; c++) {
+      const cell = Object.assign({ x: x0 + cw * (c + 0.5), y0: top - ch * (r + 1), w: cw, h: ch }, m);
+      if (c >= start && c < start + realInRow && L.bins.length < n) L.bins.push(cell); else L.decor.push(cell);
+    }
+  }
+
+  // Room pieces follow the unit
+  const zW = -CUBBY_D - 0.02, chairY = L.unit.bottom - 0.42;
+  wall.position.set(0, chairY + 22, zW); bead.position.set(0, chairY - 10, zW + 0.005); chairRail.position.set(0, chairY, zW + 0.06);
+  counter.position.set(0, L.yC - 0.5, ZP - 1.6 + 6.5); counterEdge.position.set(0, L.yC, ZP - 1.6);
+  const ucx = 0, ucy = (L.unit.top + L.unit.bottom) / 2;
+  key.position.set(ucx - unitW * 0.22, L.unit.top + 5, 8.5); key.target.position.set(ucx, ucy - 0.2, -0.5);
+  const dist = key.position.distanceTo(key.target.position); keyBaseAngle = Math.min(0.95, Math.atan((Math.max(unitW, unitH) * 0.62 + 0.6) / dist));
+  front.position.set(-3.2, L.yC + 4.2, ZP + 2.4);
+  // neon sign between HUD and the unit
+  const spaceTop = ndcToY(hudNdc, zW) - 0.06, spaceBot = L.unit.top + 0.22, space = spaceTop - spaceBot;
+  neon.visible = space > 0.32;
+  if (neon.visible) {
+    const sh = Math.min(space * 0.9, 1.25), sw = Math.min(sh / (300 / 1024), halfW0 * 1.25);
+    neon.scale.set(sw, sw, 1); neon.position.set(0, spaceBot + space / 2, zW + 0.04); neonLight.position.set(0, neon.position.y - 0.2, zW + 1.1);
+  } else neonLight.position.set(0, L.unit.top + 0.6, zW + 1.1);
+  motes.userData.y0 = L.yC; motes.userData.y1 = L.unit.top + 1.2;
+  applyLayout();
+}
+
+function activeBins() { return state.level ? state.bins : menuBins; }
+function applyLayout() {
+  activeBins().forEach((b, i) => {
+    const l = L.bins[i]; if (!l) return;
+    if (b.crate) disposeCrate(b.crate);
+    b.crate = makeCubby(l, b.genre); b.crate.position.set(l.x, l.y0, 0); b.crate.userData.bin = i;
+    if (b.items.length > l.kmax) { b.items.splice(0, b.items.length - l.kmax).forEach((m) => scene.remove(m)); }
+    b.items.forEach((m, k) => placeInBin(m, b, l, k));
+  });
+  buildUnitExtras();
+  placePile(false);
+  if (state.current && !state.dragging && !state.busy) setPose(state.current, restPose(), L.caseScale);
+}
+
+/* ---------- Game state ---------- */
+const state = {
+  level: null, running: false, paused: false, busy: false, timeLeft: 0, score: 0, streak: 0,
+  queue: [], pile: [], current: null, bins: [], results: [], attempts: 0, sorted: 0, firstTry: 0, dragging: false, zenPool: [],
+};
+
+function pickShows(levelKey) {
+  const lvl = LEVELS[levelKey], per = {};
+  for (const g of lvl.bins) per[g] = shuffle(SHOWS.filter((s) => s[1] === g && s[3] <= lvl.tier));
+  if (lvl.count === Infinity) { // zen: interleaved endless pool
+    const out = []; let added = true; while (added) { added = false; for (const g of lvl.bins) { const s = per[g].pop(); if (s) { out.push(s); added = true; } } } return shuffle(out);
+  }
+  const out = [], base = Math.floor(lvl.count / lvl.bins.length);
+  for (const g of lvl.bins) out.push(...per[g].splice(0, base));
+  const rest = shuffle(lvl.bins.flatMap((g) => per[g])); while (out.length < lvl.count && rest.length) out.push(rest.pop());
+  return shuffle(out);
+}
+
+function clearBoard() {
+  tweens = [];
+  for (const b of state.bins) { if (b.crate) disposeCrate(b.crate); for (const m of b.items) scene.remove(m); }
+  for (const m of state.pile) scene.remove(m);
+  if (state.current) scene.remove(state.current);
+  clearMenu();
+  state.bins = []; state.pile = []; state.current = null; $("labels").innerHTML = ""; disposeCovers();
+}
+
+function startRound(levelKey) {
+  Sound.init(); clearBoard();
+  const lvl = LEVELS[levelKey];
+  Object.assign(state, { level: levelKey, running: true, paused: false, busy: false, timeLeft: lvl.time, score: 0, streak: 0, results: [], attempts: 0, sorted: 0, firstTry: 0 });
+  state.queue = pickShows(levelKey);
+  hideAll(); $("hud").hidden = false;
+  $("mode-chip").innerHTML = levelKey === "zen" ? "<small>Zen</small>" : "<small>Timed</small> " + lvl.name;
+  $("timer").hidden = !lvl.time; $("btn-finish").hidden = levelKey !== "zen";
+  // bins + labels
+  lvl.bins.forEach((g, i) => {
+    const btn = document.createElement("button"); btn.className = "bin-label"; btn.type = "button"; btn.id = "bin-" + g;
+    btn.style.setProperty("--paper", GENRES[g].paper); btn.style.setProperty("--tab", GENRES[g].tab);
+    btn.innerHTML = `<span class="key">${i + 1}</span><span class="nm">${GENRES[g].label}</span><span class="cnt"></span>`;
+    btn.setAttribute("aria-label", `Sort into ${GENRES[g].label} (key ${i + 1})`);
+    btn.addEventListener("click", (e) => { e.stopPropagation(); sortInto(i); });
+    $("labels").appendChild(btn);
+    state.bins.push({ genre: g, crate: null, items: [], label: btn, count: 0 });
+  });
+  layout();
+  refillPile(); nextCase(true); updateHud();
+}
+
+function setPose(m, p, s) { m.position.set(p.x, p.y, p.z); m.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0); if (s) m.scale.setScalar(s); }
+function tweenPose(m, to, toS, dur, o, done) {
+  o = o || {}; const fp = m.position.clone(), fr = m.rotation.clone(), fs = m.scale.x, ef = o.easeFn || ease.inOut;
+  return tween(dur, (p) => {
+    const e = ef(p), arc = Math.sin(p * Math.PI);
+    m.position.set(mix(fp.x, to.x, e), mix(fp.y, to.y, e) + arc * (o.arcY || 0), mix(fp.z, to.z, e) + arc * (o.arcZ || 0));
+    m.rotation.set(mix(fr.x, to.rx || 0, e), mix(fr.y, to.ry || 0, e), mix(fr.z, to.rz || 0, e) + arc * (o.spin || 0));
+    if (toS) m.scale.setScalar(mix(fs, toS, Math.min(1, ease.outCubic(p))));
+  }, done);
+}
+// Returns stack: cases lie flat on the counter with their spines facing you. pile[0] is the bottom.
+function pileSlotFor(m, i) {
+  const s = L.caseScale, r = rng(hash(m.userData.show[0]));
+  return { x: L.pile.x + (r() - 0.5) * 0.2 * s, y: L.yC + 0.07 * s + i * 0.14 * s, z: L.pile.z + (r() - 0.5) * 0.14 * s, rx: 0, ry: Math.PI / 2 + (r() - 0.5) * 0.18, rz: 0 };
+}
+function refillPile() {
+  let added = 0;
+  while (state.pile.length < PILE_MAX && state.queue.length) { const m = makeCase(state.queue.shift()); state.pile.unshift(m); added++; }
+  for (let i = 0; i < added; i++) setPose(state.pile[i], pileSlotFor(state.pile[i], i), L.caseScale);
+  placePile(true, added);
+}
+function placePile(animate, skip) {
+  state.pile.forEach((m, i) => {
+    if (animate && i < (skip || 0)) return;
+    const to = pileSlotFor(m, i);
+    if (animate) tweenPose(m, to, L.caseScale, 260, { easeFn: ease.outCubic }); else setPose(m, to, L.caseScale);
+  });
+}
+// The top case is lifted off the stack and propped up facing you
+function restPose() {
+  const s = L.caseScale, top = L.yC + state.pile.length * 0.14 * s;
+  return { x: L.pile.x, y: top + 0.95 * s * Math.cos(PRESENT_LEAN) + 0.07 * s * Math.sin(PRESENT_LEAN) + 0.03, z: L.pile.z + 0.35 * s, rx: Math.PI / 2 - PRESENT_LEAN, ry: 0, rz: 0 };
+}
+function nextCase(first) {
+  if (!state.running) return;
+  if (state.level === "zen" && state.queue.length < 4) state.queue.push(...pickShows("zen"));
+  const m = state.pile.pop();
+  if (!m) { finishRound(true); return; }
+  refillPile(); state.current = m;
+  state.liftUntil = performance.now() + (first ? 0 : 480);
+  tweenPose(m, restPose(), L.caseScale, first ? 1 : 460, { arcY: 0.3 * L.caseScale, easeFn: ease.outBack });
+  state.attempts = 0;
+  const show = m.userData.show, lvl = LEVELS[state.level];
+  $("now-title").textContent = show[0];
+  $("now-desc").textContent = lvl.hints ? show[2] : "";
+  state.bins.forEach((b) => b.label.classList.remove("hint"));
+}
+
+function binPose(l, k, m) {
+  const r = rng(hash(m.userData.show[0]) + k), s = l.s, kk = Math.min(k, l.kmax - 1);
+  return {
+    x: l.x + (r() - 0.5) * 0.5 * Math.max(0, l.iw - 1.35 * s),
+    y: l.y0 + l.lift + 0.95 * s * Math.cos(SHELF_LEAN),
+    z: -CUBBY_D + 0.14 + 0.07 * s + kk * (0.14 * s + 0.05),
+    rx: Math.PI / 2 - SHELF_LEAN, ry: (r() - 0.5) * 0.05, rz: (r() - 0.5) * 0.12,
+  };
+}
+function placeInBin(m, b, l, k) { setPose(m, binPose(l, k, m), l.s); }
+
+/* ---------- Sorting ---------- */
+function sortInto(i) {
+  if (!state.running || state.paused || state.busy || !state.current || !state.bins[i]) return;
+  Sound.init();
+  const m = state.current, b = state.bins[i], l = L.bins[i], show = m.userData.show, correct = show[1] === b.genre;
+  state.busy = true; state.attempts++;
+  if (correct) {
+    const to = binPose(l, Math.min(b.items.length, l.kmax - 1), m);
+    const firstTry = state.attempts === 1; if (firstTry) state.firstTry++;
+    state.sorted++; state.streak = firstTry ? state.streak + 1 : 0;
+    state.score += 100 + Math.min(state.streak, 6) * 10 * (firstTry ? 1 : 0) - (firstTry ? 0 : 40);
+    state.results.push({ show, ok: firstTry, wrong: m.userData.wrong || null });
+    tweenPose(m, to, l.s, 560, { arcY: 0.45, arcZ: 0.9, spin: 0.12 }, () => {
+      Sound.thunk(); Sound.chime(Math.max(0, state.streak - 1));
+      b.items.push(m); b.count++;
+      if (b.items.length > l.kmax) { const old = b.items.shift(); scene.remove(old); }
+      b.items.forEach((it, kk) => placeInBin(it, b, l, kk));
+      const rx0 = m.rotation.x; tween(460, (p) => { m.rotation.x = rx0 + Math.sin(p * Math.PI * 3) * 0.07 * (1 - p); });
+      b.pulse = performance.now();
+      b.label.querySelector(".cnt").textContent = b.count;
+      toast(state.streak >= 3 ? `${state.streak} in a row` : "", false);
+      state.current = null; state.busy = false; updateHud();
+      nextCase();
+    });
+  } else {
+    m.userData.wrong = m.userData.wrong || b.genre;
+    state.streak = 0;
+    if (LEVELS[state.level].time) { state.timeLeft = Math.max(0, state.timeLeft - PENALTY); const t = $("timer"); t.classList.remove("bump"); void t.offsetWidth; t.classList.add("bump"); }
+    const from = m.position, aim = { x: mix(from.x, l.x, 0.72), y: mix(from.y, l.y0 + l.h * 0.55, 0.72), z: mix(from.z, 0.7, 0.72), rx: mix(m.rotation.x, Math.PI / 2 - SHELF_LEAN, 0.6), ry: 0, rz: 0 };
+    tweenPose(m, aim, mix(m.scale.x, l.s, 0.5), 280, { easeFn: ease.outCubic }, () => {
+      Sound.miss(); toast(LEVELS[state.level].time ? `Not ${GENRES[b.genre].label} · −${PENALTY}s` : `Not ${GENRES[b.genre].label}`, true);
+      const crate = b.crate, cx = crate.position.x;
+      tween(360, (p) => { crate.position.x = cx + Math.sin(p * Math.PI * 5) * 0.035 * (1 - p); }, () => { crate.position.x = cx; });
+      tweenPose(m, restPose(), L.caseScale, 480, { arcY: 0.25, spin: 0.22, easeFn: ease.outBack }, () => {
+        state.busy = false; updateHud();
+        if (state.level === "zen" && state.attempts >= 2) { const ix = state.bins.findIndex((bb) => bb.genre === show[1]); if (ix >= 0) state.bins[ix].label.classList.add("hint"); }
+      });
+    });
+  }
+}
+
+function toast(text, miss) {
+  if (!text) return; const t = $("toast"); t.textContent = text; t.classList.toggle("miss", !!miss); t.classList.remove("go"); void t.offsetWidth; t.classList.add("go");
+}
+function fmtTime(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function updateHud() {
+  const lvl = LEVELS[state.level];
+  $("score").innerHTML = lvl.time ? `<small>Score</small> ${state.score}` : `<small>Sorted</small> ${state.sorted}`;
+  if (lvl.time) { const t = $("timer"); t.textContent = fmtTime(state.timeLeft); t.classList.toggle("low", state.timeLeft <= 15); }
+}
+
+/* ---------- Round end ---------- */
+function finishRound(completed) {
+  if (!state.running) return; state.running = false; state.busy = true;
+  const lvl = LEVELS[state.level], timed = !!lvl.time;
+  const total = timed ? lvl.count : state.sorted;
+  const acc = state.sorted ? state.firstTry / state.sorted : 0;
+  const timeBonus = timed && completed ? Math.round(state.timeLeft) * 5 : 0;
+  const final = state.score + timeBonus;
+  let stars = 0;
+  if (timed) { if (state.sorted >= Math.ceil(total / 2)) stars = 1; if (completed && acc >= 0.75) stars = 2; if (completed && acc >= 0.9) stars = 3; }
+  else stars = state.sorted ? (acc >= 0.9 ? 3 : acc >= 0.75 ? 2 : 1) : 0;
+  const prev = store.get("best:" + state.level), newBest = timed && (!prev || final > prev.score);
+  if (newBest) store.set("best:" + state.level, { score: final, stars });
+
+  $("res-eyebrow").textContent = timed ? `Timed · ${lvl.name}` : "Zen";
+  $("res-title").textContent = timed ? (completed ? (newBest ? "New best shelf" : "Shelf sorted") : "Time's up") : "Nice and tidy";
+  [...$("res-stars").children].forEach((s, i) => s.classList.toggle("on", i < stars));
+  $("res-stars").setAttribute("aria-label", `${stars} of 3 stars`);
+  $("res-score").textContent = timed ? final : state.sorted;
+  $("res-score").nextElementSibling.textContent = timed ? (timeBonus ? `Score · +${timeBonus} time` : "Score") : "Sorted";
+  $("res-acc").textContent = Math.round(acc * 100) + "%";
+  $("res-third").textContent = timed ? `${state.sorted}/${total}` : bestStreakText();
+  $("res-third-label").textContent = timed ? "Shelved" : "Genres used";
+  const list = $("res-list"); list.innerHTML = "";
+  for (const r of state.results.slice().reverse()) {
+    const li = document.createElement("li"), g = GENRES[r.show[1]];
+    li.innerHTML = `<span class="dot" style="background:${g.tab}"></span><span class="t"></span><span class="g"></span>`;
+    li.querySelector(".t").textContent = r.show[0];
+    if (r.wrong) { const em = document.createElement("em"); em.textContent = `First tried ${GENRES[r.wrong].label}`; li.querySelector(".t").appendChild(em); }
+    li.querySelector(".g").textContent = g.label; list.appendChild(li);
+  }
+  if (!state.results.length) { const li = document.createElement("li"); li.innerHTML = `<span></span><span class="t">Nothing shelved this time.</span><span></span>`; list.appendChild(li); }
+  setTimeout(() => { hideAll(); $("results").hidden = false; $("btn-again").focus({ preventScroll: true }); }, completed ? 500 : 200);
+  renderBest();
+}
+function bestStreakText() { return new Set(state.results.map((r) => r.show[1])).size; }
+
+/* ---------- Screens ---------- */
+function hideAll() { ["menu", "pause", "results", "settings"].forEach((id) => ($(id).hidden = true)); }
+function showMenu() {
+  state.running = false; clearBoard(); state.level = null; hideAll(); $("hud").hidden = true; $("menu").hidden = false; renderBest(); menuPile();
+}
+function renderBest() {
+  document.querySelectorAll("[data-best]").forEach((el) => { const b = store.get("best:" + el.dataset.best); el.textContent = b ? "★".repeat(b.stars) + "☆".repeat(3 - b.stars) + "  " + b.score : ""; });
+}
+function pause(on) {
+  if (!state.running && on) return; state.paused = on; $("pause").hidden = !on; if (on) $("btn-resume").focus({ preventScroll: true });
+}
+// Decorative shelf behind the menu: every cubby stocked, a stack waiting on the counter
+function clearMenu() {
+  for (const m of menuCases) scene.remove(m); menuCases = [];
+  for (const b of menuBins) if (b.crate) disposeCrate(b.crate); menuBins = [];
+}
+function menuPile() {
+  clearMenu();
+  menuBins = LEVELS.zen.bins.map((g) => ({ genre: g, crate: null, items: [] }));
+  layout();
+  menuBins.forEach((b, i) => {
+    const l = L.bins[i]; if (!l) return;
+    shuffle(SHOWS.filter((s) => s[1] === b.genre)).slice(0, Math.min(l.kmax, 2 + (i % 2))).forEach((s) => { const m = makeCase(s); b.items.push(m); menuCases.push(m); });
+    b.items.forEach((m, k) => placeInBin(m, b, l, k));
+  });
+  shuffle(SHOWS.slice()).slice(0, 4).forEach((s, i) => { const m = makeCase(s); menuCases.push(m); setPose(m, pileSlotFor(m, i), L.caseScale); });
+}
+
+/* ---------- Input ---------- */
+const canvas = renderer.domElement;
+let dragOffset = new THREE.Vector3(), hoverBin = -1, dragZ = 0;
+function evNdc(e) { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1]; }
+function binAt(p) {
+  if (!p) return -1; let best = -1, bd = Infinity;
+  L.bins.forEach((l, i) => {
+    const dx = Math.abs(p.x - l.x) - l.w / 2, dy = Math.max(l.y0 - p.y, p.y - (l.y0 + l.h)), d = Math.max(dx, dy);
+    if (d < 0.12 && d < bd) { bd = d; best = i; }
+  });
+  return best;
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (!state.running || state.paused || state.busy || !state.current) return;
+  const [nx, ny] = evNdc(e), m = state.current; ndc.set(nx, ny); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObject(m), pt = hitZ(nx, ny, m.position.z);
+  const near = pt && Math.abs(pt.x - m.position.x) < 0.9 * L.caseScale && Math.abs(pt.y - m.position.y) < 1.15 * L.caseScale;
+  if (!hits.length && !near) {
+    const cubbies = state.bins.map((b) => b.crate).filter(Boolean), ch = ray.intersectObjects(cubbies, true);
+    if (ch.length) { let o = ch[0].object; while (o && o.userData.bin === undefined) o = o.parent; if (o) sortInto(o.userData.bin); }
+    return;
+  }
+  state.dragging = true; canvas.setPointerCapture(e.pointerId); Sound.init(); Sound.pick();
+  dragZ = m.position.z + 0.5;
+  const p2 = hitZ(nx, ny, dragZ); dragOffset.copy(m.position).sub(p2); dragOffset.z = 0;
+  state.dragTarget = m.position.clone(); state.dragTarget.z = dragZ;
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!state.dragging || !state.current) return;
+  const [nx, ny] = evNdc(e), pt = hitZ(nx, ny, dragZ); if (!pt) return;
+  state.dragTarget = pt.add(dragOffset); state.dragTarget.z = dragZ;
+  const b = binAt(hitZ(nx, ny, 0));
+  if (b !== hoverBin) { if (hoverBin >= 0 && state.bins[hoverBin]) state.bins[hoverBin].label.classList.remove("hot"); hoverBin = b; if (b >= 0) state.bins[b].label.classList.add("hot"); }
+});
+function endDrag() {
+  if (!state.dragging) return; state.dragging = false; state.dragTarget = null;
+  if (hoverBin >= 0 && state.bins[hoverBin]) state.bins[hoverBin].label.classList.remove("hot");
+  const b = hoverBin; hoverBin = -1;
+  if (b >= 0) { sortInto(b); return; }
+  const m = state.current; state.busy = true;
+  tweenPose(m, restPose(), L.caseScale, 340, { easeFn: ease.outBack }, () => { state.busy = false; });
+}
+canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel", endDrag);
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { if (!$("settings").hidden) { closeSettings(); return; } if (state.running) pause(!state.paused); return; }
+  const n = parseInt(e.key, 10); if (n >= 1 && n <= 9 && state.running && !state.paused) sortInto(n - 1);
+});
+
+/* ---------- Buttons ---------- */
+function setSound(on) { Sound.on = on; store.set("sound", on); Sound.applyVolumes(); $("btn-sound").classList.toggle("off", !on); $("btn-sound").setAttribute("aria-label", on ? "Mute sound" : "Turn sound on"); }
+$("btn-sound").addEventListener("click", () => { Sound.init(); setSound(!Sound.on); });
+const LIGHT_NAMES = { day: "Day", dusk: "Dusk", night: "Night lamp" };
+function setLight(v) {
+  SETTINGS.light = v; store.set("settings", SETTINGS); const r = $("light-" + v); if (r) r.checked = true;
+  $("btn-lamp").setAttribute("aria-label", `Lighting: ${LIGHT_NAMES[v]}. Tap to change`);
+}
+$("btn-lamp").addEventListener("click", () => { const order = ["day", "dusk", "night"]; setLight(order[(order.indexOf(SETTINGS.light) + 1) % 3]); toast(LIGHT_NAMES[SETTINGS.light], false); });
+document.querySelectorAll('input[name="light"]').forEach((r) => r.addEventListener("change", () => setLight(r.value)));
+["music", "rain", "sfx"].forEach((k) => {
+  const el = $("set-" + k); el.value = SETTINGS[k];
+  el.addEventListener("input", () => { SETTINGS[k] = +el.value; store.set("settings", SETTINGS); Sound.init(); Sound.applyVolumes(); });
+});
+let settingsFrom = null;
+function openSettings() {
+  Sound.init(); settingsFrom = !$("menu").hidden ? "menu" : state.running ? "game" : "menu";
+  if (settingsFrom === "game") state.paused = true;
+  hideAll(); $("settings").hidden = false; $("set-music").focus({ preventScroll: true });
+}
+function closeSettings() {
+  $("settings").hidden = true;
+  if (settingsFrom === "game") { state.paused = false; } else $("menu").hidden = false;
+}
+$("btn-settings").addEventListener("click", openSettings);
+$("menu-settings").addEventListener("click", openSettings);
+$("set-done").addEventListener("click", closeSettings);
+$("play-zen").addEventListener("click", () => startRound("zen"));
+document.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("click", () => startRound(b.dataset.level)));
+$("btn-pause").addEventListener("click", () => pause(true));
+$("btn-resume").addEventListener("click", () => pause(false));
+$("btn-quit").addEventListener("click", showMenu);
+$("btn-finish").addEventListener("click", () => { $("pause").hidden = true; state.paused = false; finishRound(true); });
+$("btn-again").addEventListener("click", () => startRound(state.level || "easy"));
+$("btn-menu").addEventListener("click", showMenu);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state.running && !state.paused && $("settings").hidden) pause(true);
+  if (Sound.ctx) { if (document.hidden) Sound.ctx.suspend(); else Sound.ctx.resume(); }
+});
+// browsers only allow audio after a gesture: start music on the first tap anywhere
+window.addEventListener("pointerdown", () => Sound.init(), { once: true });
+window.addEventListener("resize", () => { if (state.level && state.running) layout(); else if (!state.level) menuPile(); });
+
+/* ---------- Loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  runTweens(now); stepLight(dt, now); stepMotes(now, dt);
+  if (state.running && !state.paused) {
+    const lvl = LEVELS[state.level];
+    if (lvl.time) { state.timeLeft -= dt; if (state.timeLeft <= 0) { state.timeLeft = 0; updateHud(); finishRound(false); } else if (Math.floor(state.timeLeft * 4) !== state._tq) { state._tq = Math.floor(state.timeLeft * 4); updateHud(); } }
+    const m = state.current;
+    if (state.dragging && m && state.dragTarget) {
+      const prev = m.position.clone(); m.position.lerp(state.dragTarget, 1 - Math.pow(0.0005, dt));
+      const vx = (m.position.x - prev.x) / Math.max(dt, 1e-3), vy = (m.position.y - prev.y) / Math.max(dt, 1e-3);
+      const k = reduceMotion ? 0 : 0.03, baseRx = Math.PI / 2 - PRESENT_LEAN;
+      m.rotation.y += (Math.max(-0.4, Math.min(0.4, vx * k)) - m.rotation.y) * 0.2;
+      m.rotation.x += (baseRx + Math.max(-0.25, Math.min(0.25, vy * k * 0.6)) - m.rotation.x) * 0.2;
+      m.scale.setScalar(mix(m.scale.x, L.caseScale * 0.82, 0.2));
+    } else if (m && !state.busy && !reduceMotion && now > (state.liftUntil || 0)) {
+      m.position.y = restPose().y + Math.sin(now / 700) * 0.03 * L.caseScale; // gentle idle bob
+    }
+  } else if (!state.level && !reduceMotion) {
+    camera.position.x = Math.sin(now / 7000) * 0.3; camera.lookAt(0, CAM.y, 0);
+  }
+  // HTML chips sit in the top-right inside corner of each cubby
+  if (state.level) state.bins.forEach((b, i) => {
+    const l = L.bins[i]; if (!l) return; tmpV.set(l.x + l.w / 2 - l.tB - 0.04, l.y0 + l.h - l.tB - 0.04, -0.02).project(camera);
+    const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H;
+    b.label.style.left = x + "px"; b.label.style.top = y + "px";
+    const lm = b.crate && b.crate.userData.labelMat; if (!lm) return;
+    const hot = b.label.classList.contains("hot"), hint = b.label.classList.contains("hint");
+    if (hot) { lm.emissive.setRGB(1, 0.7, 0.3); lm.emissiveIntensity = 0.45; }
+    else if (hint) { const p = 0.5 + 0.5 * Math.sin(now / 180); lm.emissive.setRGB(0.4, 1, 0.5); lm.emissiveIntensity = 0.15 + 0.35 * p; }
+    else if (b.pulse && now - b.pulse < 600) { const p = 1 - (now - b.pulse) / 600; lm.emissive.setRGB(1, 0.8, 0.5); lm.emissiveIntensity = lightNow.label + 0.4 * p; }
+    else { lm.emissive.setRGB(1, 0.92, 0.8); lm.emissiveIntensity = lightNow.label; }
+  });
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Boot ---------- */
+(function () {
+  const c = document.createElement("canvas"); c.width = c.height = 220; const x = c.getContext("2d"), id = x.createImageData(220, 220);
+  for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  x.putImageData(id, 0, 0); $("grain").style.backgroundImage = `url(${c.toDataURL()})`;
+})();
+setSound(Sound.on); setLight(SETTINGS.light); applyLight();
+const fontsReady = Promise.all([
+  document.fonts.load('800 40px "Bricolage Grotesque"'), document.fonts.load('40px "Young Serif"'), document.fonts.load('40px "Yellowtail"'),
+  document.fonts.load('500 40px "Oswald"'), document.fonts.load('700 16px "Atkinson Hyperlegible"'),
+]).catch(() => {});
+const startBtns = [$("play-zen"), ...document.querySelectorAll("[data-level]")];
+startBtns.forEach((b) => (b.disabled = true));
+const zenLabel = $("play-zen").textContent;
+const postersReady = loadPosters((n, total) => { $("play-zen").textContent = `Loading posters ${n}/${total}`; });
+Promise.race([fontsReady, new Promise((r) => setTimeout(r, 2500))]).then(() => { drawNeon(); showMenu(); requestAnimationFrame(frame); });
+Promise.race([Promise.all([postersReady, fontsReady]), new Promise((r) => setTimeout(r, 8000))]).then(() => {
+  $("play-zen").textContent = zenLabel; startBtns.forEach((b) => (b.disabled = false)); if (!state.level) { clearMenu(); disposeCovers(); menuPile(); }
+});
+</script>

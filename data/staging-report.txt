@@ -1,0 +1,14 @@
+Shows fetched: 2000
+Usable (poster + genre): 630
+Poster CORS: BLOCKED (no CORS header — posters will need to be bundled)
+
+Genres:
+  news and public affairs: 125
+  history: 125
+  culture: 114
+  arts and music: 94
+  science and nature: 79
+  Food: 46
+  indie films: 16
+  home and howto: 16
+  Drama: 15

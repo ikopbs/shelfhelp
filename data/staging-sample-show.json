@@ -1,0 +1,104 @@
+{
+  "type": "show",
+  "id": "74d30adb-efd3-4dc2-aeb0-d16df6784719",
+  "attributes": {
+    "slug": "league-women-voters-candidate-forums",
+    "nola": "",
+    "title": "League of Women Voters Candidate Forums",
+    "title_sortable": "League of Women Voters Candidate Forums",
+    "tms_id": "SH064100530000",
+    "description_short": "Broadcasts of live forums with Humboldt County candidates.",
+    "description_long": "\"KEET believes an \rinformed electorate is vitally important and we strive to provide \raccurate and balanced information to our viewers.Ę The candidate forums, which are now in their 40th year, are presented in partnership with the League of Women Voters of Humboldt County.Ę The League of Women Voters is a nonpartisan organization that does not endorse candidates or political parties.\"",
+    "premiered_on": null,
+    "is_excluded_from_dfp": false,
+    "funder_message": "",
+    "tracking_ga_page": "UA-20577741-3",
+    "tracking_ga_event": "UA-20577741-4",
+    "updated_at": "2026-10-18T06:00:53.712896Z",
+    "hashtag": "",
+    "display_episode_number": true,
+    "can_embed_player": true,
+    "language": "en",
+    "ordinal_season": true,
+    "sort_episodes_descending": true,
+    "private": false,
+    "featured_preview": null,
+    "drm_enabled": false,
+    "genre": null,
+    "links": [
+      {
+        "value": "http://keet.org/",
+        "profile": "producer",
+        "updated_at": "2017-02-10T16:04:43.756632Z"
+      }
+    ],
+    "images": [
+      {
+        "profile": "show-logo",
+        "image": "https://image-staging.pbs.org/",
+        "updated_at": "2019-01-10T19:57:30.652015Z"
+      },
+      {
+        "profile": "show-mezzanine16x9",
+        "image": "https://image-staging.pbs.org/",
+        "updated_at": "2019-01-10T19:58:00.321396Z"
+      },
+      {
+        "profile": "show-poster2x3",
+        "image": "https://image-staging.pbs.org/",
+        "updated_at": "2019-01-10T19:58:17.493920Z"
+      },
+      {
+        "profile": "show-stack-image",
+        "image": "https://image-staging.pbs.org/",
+        "updated_at": "2019-01-10T19:59:44.757833Z"
+      },
+      {
+        "profile": "show-background-image",
+        "image": "https://image-staging.pbs.org/",
+        "updated_at": "2019-01-10T19:59:44.744971Z"
+      }
+    ],
+    "franchise": null,
+    "api_countries": [],
+    "audience": [
+      {
+        "scope": "all-stations",
+        "station": null
+      },
+      {
+        "scope": "local",
+        "station": {
+          "id": "1b41a3da-967a-40fa-8243-87740f94dbd5",
+          "type": "station",
+          "attributes": {
+            "call_sign": "KEET",
+            "updated_at": "2017-10-19T13:08:17.096494Z",
+            "full_common_name": "KEET TV",
+            "short_common_name": "KEET"
+          },
+          "links": {
+            "self": "https://media-staging.services.pbs.org/api/v1/stations/1b41a3da-967a-40fa-8243-87740f94dbd5/"
+          }
+        }
+      }
+    ],
+    "platforms": [
+      {
+        "id": "6aa98a10-b935-485e-b15f-280d2470d15b",
+        "name": "All Platforms",
+        "slug": "allplatforms",
+        "updated_at": "2017-02-07T17:01:28.825054Z"
+      }
+    ],
+    "episodes_count": 0
+  },
+  "links": {
+    "self": "https://media-staging.services.pbs.org/api/v1/shows/74d30adb-efd3-4dc2-aeb0-d16df6784719/",
+    "assets": "https://media-staging.services.pbs.org/api/v1/shows/74d30adb-efd3-4dc2-aeb0-d16df6784719/assets/",
+    "seasons": "https://media-staging.services.pbs.org/api/v1/shows/74d30adb-efd3-4dc2-aeb0-d16df6784719/seasons/",
+    "specials": "https://media-staging.services.pbs.org/api/v1/shows/74d30adb-efd3-4dc2-aeb0-d16df6784719/specials/",
+    "collections": "https://media-staging.services.pbs.org/api/v1/shows/74d30adb-efd3-4dc2-aeb0-d16df6784719/collections/",
+    "taxonomies": "https://media-staging.services.pbs.org/api/v1/shows/74d30adb-efd3-4dc2-aeb0-d16df6784719/taxonomies/"
+  }
+}

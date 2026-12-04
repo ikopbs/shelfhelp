@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+__MACOSX/
+screenshots/check-*.png
+# raw API and scrape output can be regenerated; keep the cleaned data files
+data/raw-*.json
+shows.json
+sample-show.json
+report.txt
+posters/
+!docs/posters/

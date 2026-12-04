@@ -1,0 +1,16 @@
+{
+  "name": "shelfhelp",
+  "version": "0.4.0",
+  "private": true,
+  "description": "A relaxing 3D game: shelve public-TV DVDs into the right genre cubby.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "npx --yes serve docs -l 8765",
+    "fetch:shows": "node --env-file=.env scripts/fetch-shows.mjs",
+    "check": "node tools/screenshot.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
